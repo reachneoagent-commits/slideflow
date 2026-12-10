@@ -21,6 +21,8 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/upstream-prepare.yml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v4'
+        - 'actions/upload-artifact@v4'
     '.github/workflows/windows-arm64.yml': []
     '.github/workflows/windows-release.yml':
         - 'actions/checkout@v7.0.1'
@@ -35,3 +37,13 @@ dependencies:
         commit: 'sha1-1d88384fd173af6ecb012dfd0264a306b711241a'
         owner_id: 88700172
         repo_id: 422287306
+    'actions/upload-artifact@v4':
+        ref: 'v4'
+        commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
+        owner_id: 44036562
+        repo_id: 192625955
+    'actions/download-artifact@v4':
+        ref: 'v4'
+        commit: 'sha1-d3f86a106a0bac45b974a628896c90dbdf5c8093'
+        owner_id: 44036562
+        repo_id: 192626254
