@@ -66,11 +66,6 @@
       "replace": "else { \"Slideflow\" }"
     },
     {
-      "file": "crates/ui-egui/src/framework.rs",
-      "find": "name: \"DeckCraft\"",
-      "replace": "name: \"Slideflow\""
-    },
-    {
       "file": "packaging/macos/Info.plist.in",
       "find": "Copyright © the DeckCraft authors.",
       "replace": "Copyright © Reach Neo."
