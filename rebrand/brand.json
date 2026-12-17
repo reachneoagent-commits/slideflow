@@ -36,17 +36,17 @@
       "replace": "writeln!(std::io::stdout(), \"Slideflow {}\""
     },
     {
-      "file": "apps/deckcraft/src/app_dirs.rs",
+      "file": "apps/deckcraft/src/platform_dir.rs",
       "find": "Application Support/DeckCraft\"",
       "replace": "Application Support/Slideflow\""
     },
     {
-      "file": "apps/deckcraft/src/app_dirs.rs",
+      "file": "apps/deckcraft/src/platform_dir.rs",
       "find": ".join(\"DeckCraft\")",
       "replace": ".join(\"Slideflow\")"
     },
     {
-      "file": "apps/deckcraft/src/app_dirs.rs",
+      "file": "apps/deckcraft/src/platform_dir.rs",
       "find": ".join(\"deckcraft\")",
       "replace": ".join(\"slideflow\")"
     },
