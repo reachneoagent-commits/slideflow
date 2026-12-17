@@ -1,8 +1,8 @@
 diff --git a/apps/deckcraft-cli/src/main.rs b/apps/deckcraft-cli/src/main.rs
-index 961a3ec3..8dd4bf66 100644
+index 32822730..e7f4d19c 100644
 --- a/apps/deckcraft-cli/src/main.rs
 +++ b/apps/deckcraft-cli/src/main.rs
-@@ -98,8 +98,8 @@ fn main() -> ExitCode {
+@@ -113,8 +113,8 @@ fn main() -> ExitCode {
          Some("app") => report(app(rest)),
          Some("mcp") => report(mcp(rest)),
          Some("links") => {
@@ -13,15 +13,15 @@ index 961a3ec3..8dd4bf66 100644
              ExitCode::SUCCESS
          }
          Some(other) => unknown(other),
-@@ -123,7 +123,7 @@ fn unknown(sub: &str) -> ExitCode {
- 
+@@ -138,7 +138,7 @@ fn unknown(sub: &str) -> ExitCode {
+
  fn usage() -> ExitCode {
      eprintln!("{}", help::overview());
 -    eprintln!("\nCommunity: {}  ·  {}", deckcraft_engine::links::DISCORD, deckcraft_engine::links::APP_PAGE);
 +    eprintln!("\nSource and issues: {}", deckcraft_engine::links::GITHUB);
      ExitCode::FAILURE
  }
- 
+
 diff --git a/crates/engine/src/links.rs b/crates/engine/src/links.rs
 index ac0c787f..6a1a1e72 100644
 --- a/crates/engine/src/links.rs
@@ -30,7 +30,7 @@ index ac0c787f..6a1a1e72 100644
 -//! Community and project links (shown in Help, About, the CLI and MCP).
 +//! Project links (shown in Help, About, the CLI and MCP). Slideflow's web page is its GitHub
 +//! repository.
- 
+
 -pub const DISCORD: &str = "https://discord.gg/artcraft";
 -pub const WEBSITE: &str = "https://getartcraft.com/";
 -pub const APPS: &str = "https://getartcraft.com/apps";
@@ -59,11 +59,11 @@ index 2b7a0f99..63c2bfdc 100644
                      ),
                  }))
 diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
-index e5c43af1..bb54e271 100644
+index 56620952..98030936 100644
 --- a/crates/ui-egui/src/app/commands.rs
 +++ b/crates/ui-egui/src/app/commands.rs
-@@ -284,8 +284,8 @@ impl SlideApp {
-                 self.dialog = Some(dialogs::Dialog::new(d));
+@@ -368,8 +368,8 @@ impl SlideApp {
+                 self.open_dialog(d, p.clone());
              }
              "app.links" => {
 -                use deckcraft_engine::links::{APP_PAGE, APPS, DISCORD, GITHUB, WEBSITE};
@@ -74,83 +74,74 @@ index e5c43af1..bb54e271 100644
              _ => return Err(format!("unknown UI command `{id}`")),
          }
 diff --git a/crates/ui-egui/src/backstage/files.rs b/crates/ui-egui/src/backstage/files.rs
-index 4b7cec66..02071ce5 100644
+index f7b89aac..2f1a55e7 100644
 --- a/crates/ui-egui/src/backstage/files.rs
 +++ b/crates/ui-egui/src/backstage/files.rs
-@@ -251,8 +251,6 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mu
-             }
-         });
+@@ -231,7 +231,6 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
+     if app.ui.recent.len() > 8 && clicked(&Link::new(tl!("More presentations")).show(ui)) {
+         out.page = Some(Page::Open);
      }
--    ui.add_space(30.0);
--    ui.hyperlink_to("Join the ArtCraft community on Discord", deckcraft_engine::links::DISCORD);
+-    let _ = Link::new(tl!("Join the ArtCraft community on Discord")).url(deckcraft_engine::links::DISCORD).show(ui);
  }
- 
- /// New: a blank presentation, then every theme and starter template, with a search box.
+
+ /// A blank presentation, every matching theme and the starter templates.
 diff --git a/crates/ui-egui/src/backstage/info.rs b/crates/ui-egui/src/backstage/info.rs
-index 5a9ed4aa..f8cd2608 100644
+index 189f30d6..4168699c 100644
 --- a/crates/ui-egui/src/backstage/info.rs
 +++ b/crates/ui-egui/src/backstage/info.rs
-@@ -218,7 +218,7 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui) {
-             ui.horizontal(|ui| {
-                 let (r, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
-                 crate::dialogs::paint_logo(ui.painter(), r);
--                ui.label(RichText::new("DeckCraft").font(theme::bold(24.0)).color(t.text));
-+                ui.label(RichText::new("Slideflow").font(theme::bold(24.0)).color(t.text));
-             });
-             dim(ui, &crate::dialogs::version_line());
-             dim(ui, "Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.");
-@@ -226,7 +226,6 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui) {
-             if task(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
+@@ -223,9 +223,6 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
+             if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
                  let _ = app.run("app.about", json!({}));
              }
--            ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
-             ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
+-            if !app.hide_about_community_link {
+-                Link::new(tl!("Join our community on Discord")).url(deckcraft_engine::links::DISCORD).show(ui);
+-            }
+             Link::new(tl!("Source on GitHub")).url(deckcraft_engine::links::GITHUB).show(ui);
          });
-         ui.add_space(40.0);
+         Stack::new().sizing(Sizing::Content).show(ui, |ui, _| {
 diff --git a/crates/ui-egui/src/backstage/tests.rs b/crates/ui-egui/src/backstage/tests.rs
-index bd580553..cf48d37a 100644
+index 31bee1b6..4e940128 100644
 --- a/crates/ui-egui/src/backstage/tests.rs
 +++ b/crates/ui-egui/src/backstage/tests.rs
-@@ -835,7 +835,7 @@ fn about_has_product_links_and_credits_without_account_controls() {
-     assert_eq!(page(&h), Some(Page::About));
-     assert!(h.query_by_label("User Information").is_none());
-     assert!(h.query_by_label("Source on GitHub").is_some());
--    assert!(h.query_by_label("Join our community on Discord").is_some());
-+    assert!(h.query_by_label("Join our community on Discord").is_none());
-     assert!(h.query_all_by_label("Appearance").next().is_some());
-     click_on_page(&h, "Credits");
-     h.run_steps(3);
+@@ -138,7 +138,8 @@ fn the_embedded_about_page_hides_only_the_community_link() {
+         h.state_mut().run("app.backstage", json!({"page": Page::About.id()})).unwrap();
+         h.run_steps(3);
+         let view = h.get_by_role_and_label(Role::Group, "File view");
+-        assert_eq!(view.query_by_label("Join our community on Discord").is_none(), hidden);
++        let _ = hidden;
++        assert!(view.query_by_label("Join our community on Discord").is_none());
+         assert!(view.query_by_label("Source on GitHub").is_some());
+     }
+ }
 diff --git a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
-index 9c94db3d..07875269 100644
+index 57054bdf..38021f18 100644
 --- a/crates/ui-egui/src/dialogs/about.rs
 +++ b/crates/ui-egui/src/dialogs/about.rs
-@@ -26,11 +26,13 @@ pub fn about(_app: &mut SlideApp, ui: &mut Ui) {
-         ui.label("Presentations and slide shows, rebuilt from scratch in pure Rust.");
-         ui.label("An open-source, clean-room project. Not affiliated with Microsoft.");
-         ui.add_space(6.0);
--        ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
--        ui.hyperlink_to("getartcraft.com/apps/deckcraft", deckcraft_engine::links::APP_PAGE);
-         ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
-         ui.add_space(6.0);
--        ui.label(egui::RichText::new("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors").size(11.0).color(t.text_faint));
-+        ui.label(
-+            egui::RichText::new("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors, and Reach Neo")
-+                .size(11.0)
-+                .color(t.text_faint),
-+        );
-     });
+@@ -17,8 +17,8 @@ fn about_info(show_community: bool) -> AboutInfo {
+         build_version(),
+     )
+     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")));
+-    let info = if show_community { info.community(AboutLink::new(tl!("Join our community on Discord"), links::DISCORD)) } else { info };
+-    info.links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new(tl!("Source on GitHub"), links::GITHUB)])
++    let _ = show_community;
++    info.links([AboutLink::new(tl!("Source on GitHub"), links::GITHUB)])
+         .built_with(tl!("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors"))
  }
- 
-diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
-index f866144f..e08ce206 100644
---- a/crates/ui-egui/src/lib.rs
-+++ b/crates/ui-egui/src/lib.rs
-@@ -160,7 +160,7 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
-     ("app.qat", "Quick Access Toolbar", None, "{add: command id, params?, label?, icon?} | {remove: id, params?} | {reset: true} → [buttons]"),
-     ("app.find", "Find…", Some("Cmd+F"), "{}"),
-     ("app.replace", "Replace…", Some("Cmd+H"), "{}"),
--    ("app.links", "Community Links", None, "{}"),
-+    ("app.links", "Project Links", None, "{}"),
- ];
- 
- pub struct Perf {
+
+@@ -79,13 +79,13 @@ mod tests {
+     #[test]
+     fn embedded_about_hides_only_the_community_link() {
+         let normal = about(false);
+-        assert!(normal.query_by_label("Join our community on Discord").is_some());
+-        assert!(normal.query_by_label("getartcraft.com/apps/deckcraft").is_some());
++        assert!(normal.query_by_label("Join our community on Discord").is_none());
++        assert!(normal.query_by_label("getartcraft.com/apps/deckcraft").is_none());
+         assert!(normal.query_by_label("Source on GitHub").is_some());
+
+         let embedded = about(true);
+         assert!(embedded.query_by_label("Join our community on Discord").is_none());
+-        assert!(embedded.query_by_label("getartcraft.com/apps/deckcraft").is_some());
++        assert!(embedded.query_by_label("getartcraft.com/apps/deckcraft").is_none());
+         assert!(embedded.query_by_label("Source on GitHub").is_some());
+     }
+ }
