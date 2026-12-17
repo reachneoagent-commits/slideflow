@@ -36,17 +36,17 @@
       "replace": "writeln!(std::io::stdout(), \"Slideflow {}\""
     },
     {
-      "file": "apps/deckcraft/src/app_dirs.rs",
+      "file": "apps/deckcraft/src/platform_dir.rs",
       "find": "Application Support/DeckCraft\"",
       "replace": "Application Support/Slideflow\""
     },
     {
-      "file": "apps/deckcraft/src/app_dirs.rs",
+      "file": "apps/deckcraft/src/platform_dir.rs",
       "find": ".join(\"DeckCraft\")",
       "replace": ".join(\"Slideflow\")"
     },
     {
-      "file": "apps/deckcraft/src/app_dirs.rs",
+      "file": "apps/deckcraft/src/platform_dir.rs",
       "find": ".join(\"deckcraft\")",
       "replace": ".join(\"slideflow\")"
     },
@@ -64,11 +64,6 @@
       "file": "crates/ui-egui/src/flavor.rs",
       "find": "else { \"DeckCraft\" }",
       "replace": "else { \"Slideflow\" }"
-    },
-    {
-      "file": "crates/ui-egui/src/framework.rs",
-      "find": "name: \"DeckCraft\"",
-      "replace": "name: \"Slideflow\""
     },
     {
       "file": "packaging/macos/Info.plist.in",
