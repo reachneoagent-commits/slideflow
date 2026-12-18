@@ -44,13 +44,12 @@ jobs:
           SIZE_MB=$(( $(du -sm Slideflow.app | cut -f1) * 2 + 64 ))
           hdiutil create -srcfolder Slideflow.app -size "${SIZE_MB}m" -ov -format UDZO "dist/slideflow-${VERSION}-macos-arm64.dmg"
 
-      - name: Upload asset
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes --latest || true
-          gh release upload "$GITHUB_REF_NAME" "dist/slideflow-${VERSION}-macos-arm64.dmg" -R "$GITHUB_REPOSITORY" --clobber
+      - name: Keep the download for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-macos
+          path: dist/*
+          if-no-files-found: error
 
   build-windows:
     runs-on: windows-latest
@@ -74,30 +73,49 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path target/release/deckcraft.exe -DestinationPath "dist/slideflow-${{ env.VERSION }}-windows-x64-portable.zip"
 
-      - name: Upload asset
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes --latest || true
-          gh release upload "$GITHUB_REF_NAME" "dist/slideflow-${VERSION}-windows-x64-portable.zip" -R "$GITHUB_REPOSITORY" --clobber
+      - name: Keep the download for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-windows
+          path: dist/*
+          if-no-files-found: error
 
-  checksums:
+  publish:
     needs: [build-macos, build-windows]
     runs-on: ubuntu-latest
     steps:
-      - name: Generate SHA256SUMS.txt from release assets
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release download "${{ github.ref_name }}" -R "$GITHUB_REPOSITORY" --dir dist --pattern "*"
-          cd dist
-          sha256sum -- * > SHA256SUMS.txt
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
-      - name: Upload asset
-        shell: bash
+      - name: Collect every platform's download
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+
+      # Nothing is published until every platform has built.
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes --latest || true
-          gh release upload "$GITHUB_REF_NAME" "dist/SHA256SUMS.txt" -R "$GITHUB_REPOSITORY" --clobber
+          cd "$RUNNER_TEMP/release"
+          sha256sum -- * > SHA256SUMS.txt
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" * --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" * --verify-tag --generate-notes --latest -R "$GITHUB_REPOSITORY"
+          fi
+
+      - name: Point the README downloads at it
+        run: |
+          OLD="$(grep -oE 'releases/download/v[^/]+' README.md | head -1 | sed 's|.*/||')"
+          [ -n "$OLD" ] || exit 0
+          sed -i "/releases\/download/ s/${OLD#v}/${GITHUB_REF_NAME#v}/g" README.md
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "README: point downloads at $GITHUB_REF_NAME"
+          git push origin HEAD:main
