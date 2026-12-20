@@ -1,8 +1,8 @@
 {
   "branch": "main",
-  "commit": "68caaba785661d03c61310ded8dc46e45423c0ad",
+  "commit": "f2a99ed8e3e3a8b9ad895ed28561eadcf8ce7d74",
   "conflicts": "theirs",
-  "date": "2026-12-19",
+  "date": "2026-12-20",
   "follows": "branch",
   "repo": "storytold/deckcraft",
   "runner": "macos-latest",
