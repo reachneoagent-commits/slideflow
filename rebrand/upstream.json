@@ -1,27 +1,10 @@
 {
   "branch": "main",
-  "commit": "6651d57bf46456d29eb09067387118c807084891",
+  "commit": "68caaba785661d03c61310ded8dc46e45423c0ad",
   "conflicts": "theirs",
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "follows": "branch",
   "repo": "storytold/deckcraft",
   "runner": "macos-latest",
-  "verify": "D=\"${RUNNER_TEMP:-/tmp}/craft-fonts\" && rm -rf \"$D\" && git clone -q --depth 1 https://github.com/storytold/craft-fonts \"$D\" && CRAFT_FONTS_DIR=\"$D\" cargo test --workspace --no-fail-fast -- --skip chinese_ui_text_prefers_the_chinese_face $SKIP_ARGS",
-  "skip": [
-    "animpane_tests::dragging_a_bar_sets_the_delay_and_undoes",
-    "animpane_tests::dragging_the_edge_sets_the_duration",
-    "canvas::guides_tests::turn_guides_on_drag_one_and_drop_it_off_the_slide",
-    "canvas::ruler_tests::drag_indents_add_move_and_remove_tabs_on_the_ruler",
-    "canvas::tests::escape_during_a_line_drag_inserts_no_line",
-    "canvas::tests::table_borders_resize_with_the_pointer",
-    "panels::selpane::ui_tests::drag_and_drop_restacks_among_siblings",
-    "panels::thumbs::tests::slides_move_dest_counts_without_the_moved_slides",
-    "ribbon::drawtable_tests::draw_a_table_split_it_and_erase_the_border",
-    "ribbon::inktoshape_tests::pen_a_rectangle_then_ink_to_shape",
-    "sorter::ui_tests::dragging_a_section_moves_it_and_keeps_it_collapsed",
-    "tests::comments_pane_keeps_its_width_and_resizes",
-    "tests::ctrl_word_keys_edit_text",
-    "tests::interface_size_applies_when_the_slider_is_let_go",
-    "tests::off_slide_objects_show_on_the_pasteboard_and_can_be_selected_and_moved"
-  ]
+  "verify": "D=\"${RUNNER_TEMP:-/tmp}/craft-fonts\" && rm -rf \"$D\" && git clone -q --depth 1 https://github.com/storytold/craft-fonts \"$D\" && CRAFT_FONTS_DIR=\"$D\" cargo test --workspace --no-fail-fast -- --skip chinese_ui_text_prefers_the_chinese_face $SKIP_ARGS"
 }
