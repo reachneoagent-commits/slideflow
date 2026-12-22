@@ -33,7 +33,10 @@ jobs:
         run: |
           $version = $env:TAG.TrimStart('v')
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path target/release/deckcraft.exe -DestinationPath "dist/slideflow-$version-windows-x64-portable.zip" -Force
+          # The launcher looks for slideflow.exe inside the zip.
+          New-Item -ItemType Directory -Force stage | Out-Null
+          Copy-Item target/release/deckcraft.exe stage/slideflow.exe
+          Compress-Archive -Path stage/slideflow.exe -DestinationPath "dist/slideflow-$version-windows-x64-portable.zip" -Force
 
       - name: Attach to the release
         shell: bash
