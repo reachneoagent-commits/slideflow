@@ -1242,6 +1242,30 @@ fn group_ungroup_roundtrip_positions() {
     assert!((v["box"]["x"].as_f64().unwrap() - 310.0).abs() < 1e-6, "{v}");
 }
 
+/// A group's own animations go with it when it is ungrouped, as when it is deleted, and effects it
+/// triggered join the main sequence. Before, they stayed on the slide for a shape that no longer
+/// existed: the slide show still waited for clicks that played nothing.
+#[test]
+fn ungrouping_drops_the_groups_animations() {
+    let mut s = session();
+    let a = s.execute("shape.insert", &json!({"preset": "rect", "rect": [100, 100, 50, 50]})).unwrap()["id"].as_u64().unwrap();
+    let b = s.execute("shape.insert", &json!({"preset": "rect", "rect": [300, 200, 50, 50]})).unwrap()["id"].as_u64().unwrap();
+    let c = s.execute("shape.insert", &json!({"preset": "rect", "rect": [500, 200, 50, 50]})).unwrap()["id"].as_u64().unwrap();
+    s.execute("edit.select", &json!({"ids": [a, b]})).unwrap();
+    let g = s.execute("arrange.group", &json!({})).unwrap()["id"].as_u64().unwrap();
+    s.execute("animation.add", &json!({"effect": "spin", "ids": [g]})).unwrap();
+    s.execute("animation.add", &json!({"effect": "fade", "ids": [c]})).unwrap();
+    s.execute("animation.timing", &json!({"index": 1, "trigger": g})).unwrap();
+    let before = s.execute("animation.get", &json!({})).unwrap();
+    s.execute("arrange.ungroup", &json!({"ids": [g]})).unwrap();
+    let after = s.execute("animation.get", &json!({})).unwrap();
+    let after = after.as_array().unwrap();
+    assert!(after.iter().all(|x| x["shape"] != json!(g)), "{after:?}");
+    assert!(after.iter().any(|x| x["shape"] == json!(c) && x["trigger"].is_null()), "{after:?}");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.execute("animation.get", &json!({})).unwrap(), before);
+}
+
 /// Ungrouping a group inside another group frees its shapes into the outer group, in its place
 /// in the outer group's order, drawn where they were, and selects them. Before, arrange.ungroup
 /// looked only at the slide's top level: it answered `{ids: []}` and changed nothing.
@@ -6758,6 +6782,85 @@ fn find_and_replace_across_shapes_and_notes() {
     assert!(s.execute("text.replace", &json!({"text": "zebra", "with": "x"})).is_err());
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(s.execute("text.find", &q).unwrap().as_array().unwrap().len(), n - 1);
+}
+
+#[test]
+fn replace_rejects_malformed_explicit_locations_without_content_or_history_changes() {
+    let mut s = session();
+    let id = s.execute("shape.insert", &json!({"preset": "rect", "rect": [100, 100, 200, 100], "text": "OLD OLD"})).unwrap()["id"].clone();
+    s.execute("slide.notes", &json!({"text": "OLD"})).unwrap();
+    let found = s.execute("text.find", &json!({"text": "OLD"})).unwrap();
+    let target = found.as_array().unwrap().iter().find(|at| at["shape"] == id).unwrap().clone();
+    // Retain a redo entry too: rejecting a malformed edit must not discard it.
+    s.execute("shape.insert", &json!({"preset": "rect", "rect": [400, 100, 100, 100]})).unwrap();
+    s.execute("edit.undo", &json!({})).unwrap();
+    let before = s.doc().unwrap().doc.clone();
+    let history = (s.doc().unwrap().history.undo.len(), s.doc().unwrap().history.redo.len());
+    let mut malformed = vec![json!("target"), json!(true), json!(42), json!([])];
+    for key in ["slide", "shape", "para", "start"] {
+        let mut missing = target.clone();
+        missing.as_object_mut().unwrap().remove(key);
+        malformed.push(missing);
+    }
+    for key in ["slide", "shape", "para", "start", "end"] {
+        for value in [json!("0"), json!(-1), json!(0.5), json!(true), json!([])] {
+            let mut at = target.clone();
+            at[key] = value;
+            malformed.push(at);
+        }
+    }
+    for cell in [json!([]), json!([0]), json!([0, 0, 0]), json!([0, "0"]), json!([-1, 0]), json!({}), json!(false)] {
+        let mut at = target.clone();
+        at["cell"] = cell;
+        malformed.push(at);
+    }
+    let mut oversized_shape = target.clone();
+    oversized_shape["shape"] = json!(u64::MAX);
+    malformed.push(oversized_shape);
+    let mut notes_cell = target.clone();
+    notes_cell["shape"] = Value::Null;
+    notes_cell["cell"] = json!([0, 0]);
+    malformed.push(notes_cell);
+    for key in ["slide", "para", "start", "end"] {
+        for value in [Value::Null, json!(u64::MAX)] {
+            let mut at = target.clone();
+            at[key] = value;
+            malformed.push(at);
+        }
+    }
+    let mut backwards_range = target.clone();
+    backwards_range["start"] = json!(1);
+    backwards_range["end"] = json!(0);
+    malformed.push(backwards_range);
+    for at in malformed {
+        let err = s.execute("text.replace", &json!({"text": "OLD", "with": "NEW", "at": at})).unwrap_err();
+        assert!(err.to_string().contains("text.replace"), "{err}");
+        assert_eq!(s.doc().unwrap().doc, before, "malformed target {at} changed content");
+        assert_eq!((s.doc().unwrap().history.undo.len(), s.doc().unwrap().history.redo.len()), history, "malformed target {at} changed history");
+    }
+}
+
+#[test]
+fn replace_accepts_find_locations_and_intentional_null_defaults() {
+    let mut s = session();
+    s.execute("shape.insert", &json!({"preset": "rect", "rect": [100, 100, 200, 100], "text": "OLD OLD"})).unwrap();
+    table_at(&mut s, &[100.0, 100.0], json!([["OLD", "OLD"]]));
+    s.execute("slide.notes", &json!({"text": "OLD"})).unwrap();
+    let found = s.execute("text.find", &json!({"text": "OLD"})).unwrap();
+    let matches = found.as_array().unwrap();
+    assert!(matches.iter().any(|at| at["cell"].is_array()));
+    assert!(matches.iter().any(|at| at["shape"].is_null()));
+    for at in matches {
+        let count = s.execute("text.find", &json!({"text": "OLD"})).unwrap().as_array().unwrap().len();
+        assert_eq!(s.execute("text.replace", &json!({"text": "OLD", "with": "NEW", "at": at})).unwrap()["replaced"], 1);
+        assert_eq!(s.execute("text.find", &json!({"text": "OLD"})).unwrap().as_array().unwrap().len(), count - 1);
+    }
+    let all = s.execute("text.replace", &json!({"text": "NEW", "with": "OLD", "at": null})).unwrap();
+    assert_eq!(all["replaced"].as_u64(), Some(matches.len() as u64));
+    let notes = matches.iter().find(|at| at["shape"].is_null()).unwrap();
+    let at = json!({"slide": notes["slide"], "shape": null, "para": notes["para"], "start": notes["start"]});
+    assert_eq!(s.execute("text.replace", &json!({"text": "OLD", "with": "NOTE", "at": at})).unwrap()["replaced"], 1);
+    assert_eq!(s.execute("text.replace", &json!({"text": "OLD", "with": "NEW"})).unwrap()["replaced"].as_u64(), Some(matches.len() as u64 - 1));
 }
 
 #[test]
