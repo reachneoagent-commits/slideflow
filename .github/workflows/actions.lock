@@ -26,6 +26,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v4'
         - 'actions/upload-artifact@v4'
+    '.github/workflows/watchdog.yml': []
     '.github/workflows/windows-arm64.yml': []
     '.github/workflows/windows-release.yml':
         - 'actions/checkout@v7.0.1'
