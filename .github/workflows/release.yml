@@ -47,7 +47,7 @@ jobs:
           hdiutil create -srcfolder Slideflow.app -size "${SIZE_MB}m" -ov -format UDZO "dist/slideflow-${VERSION}-macos-arm64.dmg"
 
       - name: Keep the download for publishing
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-macos
           path: dist/*
@@ -81,7 +81,7 @@ jobs:
           Compress-Archive -Path stage/slideflow.exe -DestinationPath "dist/slideflow-${{ env.VERSION }}-windows-x64-portable.zip"
 
       - name: Keep the download for publishing
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-windows
           path: dist/*
@@ -98,7 +98,7 @@ jobs:
           fetch-depth: 0
 
       - name: Collect every platform's download
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: ${{ runner.temp }}/release
           merge-multiple: true
